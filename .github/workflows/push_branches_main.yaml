@@ -1,0 +1,25 @@
+name: Main branch
+
+on:
+  push:
+    branches:
+      - main
+
+# To avoid multiple runs in parrallel.
+# This means that there can be at most one running and one pending job.
+#
+# Unfortunately only one pending job, which means the latest pending job in fact
+# will be aggregated job for all intermediated changes happen in between.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  terraform-apply:
+    permissions:
+      id-token: write   # This is required for requesting the JWT
+      contents: read    # This is required for actions/checkout
+    # Uses workflow only from 'main' branch
+    uses: ./.github/workflows/terraform_plan_apply.yml@main
+    with:
+      # terraform apply for 'main' branch
+      apply: true

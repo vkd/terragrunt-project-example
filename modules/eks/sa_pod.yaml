@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: iam-role-test
+  namespace: default
+  annotations:
+    # TODO: replace ACCOUNT_ID with your account id
+    eks.amazonaws.com/role-arn: arn:aws:iam::<ACCOUNT_ID>:role/iam-role-test
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: iam-role-test
+  namespace: default
+spec:
+  serviceAccountName: iam-role-test
+  containers:
+    - name: iam-role-test
+      image: amazon/aws-cli:latest
+      # Sleep so that the container stays alive
+      # #continuous-sleeping
+      command: ["/bin/bash", "-c", "--"]
+      args: ["while true; do sleep 5; done;"]

@@ -1,0 +1,48 @@
+# This file represents a functionality of terraform/terragrunt.
+# Since it could be called from different conditions (PR, or after merging into master).
+name: Terraform Plan Apply
+
+on:
+  workflow_call:
+    inputs:
+      apply:
+        type: boolean
+        required: false
+        default: false
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Apply plan'
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  terraform:
+    runs-on: [ubuntu-latest]
+    steps:
+      - name: 'Checkout'
+        uses: actions/checkout@v4
+
+      - name: Install Terragrunt and OpenTofu
+        uses: gruntwork-io/terragrunt-action@v3
+
+      - name: Plan
+        run: make plan
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.secrets.AWS_SECRET_ACCESS_KEY }}
+
+      - name: Apply
+        if: ${{ inputs.apply }}
+        run: make apply
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.secrets.AWS_SECRET_ACCESS_KEY }}
+
+      # Simpliest way to send a slack notification about changes in the infrastructure.
+      - name: Slack notification
+        if: ${{ inputs.apply }}
+        run: |
+          curl -X GET {{ secrets.slack_terraform_apply_wehbook }} \
+            -d '{"message": "Terraform applied for '${{ env.AWS_REGION }}' region"}'

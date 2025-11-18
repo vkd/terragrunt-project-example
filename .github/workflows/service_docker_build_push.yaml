@@ -1,0 +1,59 @@
+# This workflow as an example of how to build a docker image for services.
+# It shows more granular AWS Credentials configuration.
+#
+# This is a real example of my work in production.
+name: Docker build and push
+
+on:
+  workflow_call:
+    inputs:
+      branch_name:
+        type: string
+        description: "If branch is main or master - image 'latest' also will be pushed"
+        required: false
+      tag_name:
+        type: string
+        required: false
+
+jobs:
+  package:
+    name: Package containers
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: "read"
+      id-token: "write"
+
+    steps:
+      - uses: actions/checkout@v4
+      # - id: auth
+      #   name: Authenticate with Google Cloud
+      #   uses: google-github-actions/auth@v1
+      #   with:
+      #     token_format: access_token
+      #     workload_identity_provider: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
+      #     service_account: ${{ vars.WORKLOAD_IDENTITY_SERVICE_ACCOUNT_EMAIL }}
+      #     # access_token_lifetime: 300s
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ vars.AWS_REGION }}
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:${{ vars.AWS_CI_CD_ROLE }}
+          role-session-name: ${{ github.job_workflow_ref }}-${{ github.run_id }}
+
+      - name: Login to Artifact Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ vars.CONTAINER_REGISTRY_DOMAIN }}
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.access_token }}
+
+      # This just simple alias in Makefile mainly for two commands:
+      # - docker build
+      # - docker push
+      - run: make ci-package
+        env:
+          DOCKER_REGISTRY: ${{ vars.CONTAINER_REGISTRY }}
+          BRANCH_NAME: ${{ inputs.branch_name }}
+          TAG_NAME: ${{ inputs.tag_name }}
